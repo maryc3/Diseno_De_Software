@@ -1,54 +1,104 @@
-# Ejercicio 7: Cola de Impresión Centralizada
+# Ejercicio 2.E1.07: Cola de impresión centralizada
 
-## Archivos del ejercicio
+## 1. Descripción del problema
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Una oficina comparte una impresora de red a la que se conectan varias terminales. Cada terminal puede enviar documentos para imprimir, incluso al mismo tiempo.
 
-- `Ejercicio_7.java` — clase principal con el método `main`.
-- `Documento.java`.
-- `ColaImpresion.java`.
-- `Terminal.java`.
+El sistema necesita organizar los documentos en una única cola, respetar el orden de llegada y evitar que se pierda o se imprima dos veces algún documento.
 
-## Descripción y funcionamiento
+## 2. Objetivo
 
-Problema:
+Implementar una cola de impresión centralizada utilizando el patrón de diseño **Singleton**.
 
-Una oficina comparte una impresora de red. Varias terminales envían documentos al mismo tiempo y el sistema tiene que imprimirlos en el orden en que llegaron, sin perder documentos y sin imprimir ninguno dos veces.
+Se busca garantizar que todas las terminales trabajen con una única instancia de la cola y que los documentos se procesen de manera ordenada y segura, incluso cuando varios hilos intentan agregar documentos simultáneamente.
 
-Solución:
+## 3. Patrón de diseño utilizado: Singleton
 
-Se usa el patrón Singleton en la clase ColaImpresion: existe una única cola de impresión y todas las terminales envían sus documentos a ese mismo objeto. La cola (una Queue de tipo LinkedList) está dentro de la clase y solo se puede modificar con los métodos encolar() e imprimirSiguiente(), que son synchronized para evitar problemas cuando varios hilos trabajan a la vez. Como no hay una impresora real, la impresión se simula con mensajes por pantalla.
+El patrón Singleton permite que una clase tenga una única instancia y proporciona un método para acceder a ella.
 
-Qué hace el programa:
+En este ejercicio se aplica en la clase `ColaImpresion`, que administra todos los documentos enviados por las terminales.
 
-- Encola dos documentos con su nombre de archivo y su autor.
-- Imprime el siguiente documento y comprueba que sale el primero que llegó (FIFO) y que se elimina de la cola.
-- Tres terminales (hilos) envían tres documentos cada una al mismo tiempo, y se comprueba que todos entran a la cola con un número correlativo.
-- Imprime todos los documentos pendientes en orden de llegada.
-- Intenta imprimir con la cola vacía y muestra un aviso.
-- Compara dos referencias con == para comprobar que es el mismo objeto y verifica que la cantidad de documentos encolados es igual a la de impresos (no se perdió ninguno).
+Para implementarlo se utiliza:
 
-Explicación de la clase:
+- Una variable estática llamada `instancia`, que almacena la única instancia.
+- Un constructor privado, que impide crear objetos desde otras clases.
+- El método `obtenerInstancia()`, que crea el objeto la primera vez y luego devuelve siempre el mismo.
 
-+ instancia: atributo estático que guarda la única cola de impresión. Empieza en null.
-+ cola: Queue privada donde se guardan los documentos. Funciona como una fila: el primero que entra es el primero que sale.
-+ Constructor privado: impide crear objetos con new desde otras clases, por eso no puede haber dos colas.
-+ obtenerInstancia(): crea la cola de impresión la primera vez y después devuelve siempre la misma.
-+ Documento: clase con los datos de cada trabajo (número, nombre del archivo y autor).
-+ encolar(): le asigna un número al documento y lo agrega al final de la cola.
-+ imprimirSiguiente(): saca el primer documento de la cola con poll(), simula la impresión y lo elimina. Si la cola está vacía, avisa.
-+ imprimirTodos(): repite imprimirSiguiente() hasta que la cola queda vacía.
-+ getCantidadPendientes(), getTotalEncolados() y getTotalImpresos(): permiten consultar los contadores.
-+ synchronized: evita las condiciones de carrera. Solo un hilo a la vez puede entrar a encolar() o imprimirSiguiente(), así no se pierden ni se duplican documentos y los números salen en orden.
-+ Terminal: clase que extiende Thread y simula una terminal de usuario que envía varios documentos. Pide la cola con obtenerInstancia() y nunca la crea.
+De esta manera, todas las terminales utilizan la misma cola de impresión.
 
-Lo que muestra en consola:
+## 4. Estructura del proyecto
 
-## Cómo ejecutarlo en IntelliJ IDEA
+Los archivos del ejercicio se encuentran dentro de la carpeta `src`:
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_7.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+- **Main.java:** contiene el método principal y realiza las pruebas del funcionamiento.
+- **ColaImpresion.java:** administra la cola, agrega documentos y simula su impresión. Implementa el patrón Singleton.
+- **Documento.java:** representa cada documento, almacenando su número, nombre de archivo y autor.
+- **Terminal.java:** representa una terminal que envía documentos. Extiende la clase `Thread` para permitir el trabajo concurrente.
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+## 5. Funcionamiento de la cola de impresión
+
+La clase `ColaImpresion` utiliza una estructura `Queue`, implementada mediante `LinkedList`, para almacenar los documentos.
+
+La cola funciona con el principio **FIFO (First In, First Out)**: el primer documento que ingresa es el primero en salir.
+
+Sus principales métodos son:
+
+- `encolar()`: crea un documento, le asigna un número correlativo y lo agrega al final de la cola.
+- `imprimirSiguiente()`: retira e imprime el primer documento. Si no hay documentos pendientes, muestra un mensaje.
+- `imprimirTodos()`: procesa todos los documentos que quedan en la cola.
+- `getCantidadPendientes()`: devuelve la cantidad de documentos que todavía esperan ser impresos.
+- `getTotalEncolados()`: devuelve la cantidad total de documentos agregados.
+- `getTotalImpresos()`: devuelve la cantidad total de documentos impresos.
+
+La impresión se simula mediante mensajes en consola, por lo que no se necesita una impresora física.
+
+## 6. Manejo de múltiples terminales e hilos
+
+La clase `Terminal` extiende `Thread`, lo que permite simular varias terminales enviando documentos al mismo tiempo.
+
+Cada terminal recibe un autor y una cantidad de documentos para enviar. Cuando comienza su ejecución, obtiene la instancia de `ColaImpresion` y utiliza el método `encolar()` para agregar sus documentos.
+
+En la clase `Main` se crean tres terminales, cada una con tres documentos para enviar.
+
+Como los hilos pueden ejecutarse en distintos momentos, el orden en que cada terminal consigue agregar sus documentos puede variar. Sin embargo, la cola conserva el orden efectivo en el que los documentos ingresan.
+
+## 7. Sincronización
+
+Para evitar conflictos cuando varios hilos utilizan la cola simultáneamente, se emplea la palabra clave `synchronized`.
+
+Los métodos que modifican o consultan el estado de la cola utilizan sincronización para evitar que varios hilos accedan a ellos al mismo tiempo.
+
+Esto permite proteger los datos compartidos, mantener la numeración de los documentos y evitar modificaciones simultáneas que puedan provocar inconsistencias.
+
+También se utiliza `join()` en la clase `Main` para esperar a que las tres terminales terminen de enviar sus documentos antes de continuar con la impresión.
+
+## 8. Pruebas realizadas
+
+El programa principal realiza las siguientes pruebas:
+
+1. Crea la instancia de la cola de impresión y agrega dos documentos.
+2. Consulta la cantidad de documentos pendientes.
+3. Imprime el siguiente documento y verifica que se retire de la cola.
+4. Inicia tres terminales que envían tres documentos cada una.
+5. Espera a que todas las terminales terminen su ejecución.
+6. Imprime todos los documentos pendientes respetando el orden de llegada.
+7. Intenta imprimir nuevamente con la cola vacía para comprobar que se muestre el mensaje correspondiente.
+8. Obtiene dos referencias a la cola y las compara mediante `==` para comprobar que ambas corresponden al mismo objeto.
+9. Compara la cantidad total de documentos encolados con la cantidad de documentos impresos para verificar que no se haya perdido ninguno.
+
+## 9. Ejecución del programa
+
+Para ejecutar el ejercicio desde IntelliJ IDEA:
+
+1. Abrir la carpeta del ejercicio como proyecto.
+2. Verificar que los archivos Java se encuentren dentro de la carpeta `src`.
+3. Abrir el archivo `Main.java`.
+4. Ejecutar el método `main` utilizando el botón verde de ejecución.
+
+El resultado se muestra en la consola de IntelliJ IDEA.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E1.07](Compilado.2.E1.07.png)

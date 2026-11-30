@@ -1,55 +1,84 @@
-# Ejercicio 4: Servicio de Caché en Memoria
+# Ejercicio 2.E1.04 – Servicio de Caché en Memoria
 
-## Archivos del ejercicio
+## 1. Descripción
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Este ejercicio implementa el patrón de diseño **Singleton**, que permite garantizar que una clase tenga una única instancia y que todos los módulos de una aplicación puedan acceder al mismo objeto.
 
-- `Ejercicio_4.java` — clase principal con el método `main`.
-- `CacheServicio.java`.
-- `ModuloPerfiles.java`.
-- `ModuloSesiones.java`.
+El problema planteado consiste en una plataforma web que necesita almacenar temporalmente perfiles de usuarios para evitar consultar repetidamente al servidor. Para ello, se utiliza una caché en memoria compartida por los distintos módulos del sistema.
 
-## Descripción y funcionamiento
+## 2. Objetivo
 
-Problema:
+Implementar una caché en memoria mediante el patrón Singleton, permitiendo guardar, consultar, actualizar y eliminar datos, asegurando que todos los módulos trabajen sobre la misma instancia.
 
-Una plataforma web consulta muchas veces los mismos perfiles de usuario. Para no pedirlos al servidor cada vez, se guardan en una caché en memoria. Como la memoria es limitada, toda la aplicación debe compartir una única caché.
+## 3. Estructura del proyecto
 
-Solución:
+| Clase | Responsabilidad |
+|---|---|
+| `CacheServicio` | Administra la caché, almacena los datos y garantiza que exista una única instancia. |
+| `ModuloPerfiles` | Se encarga de guardar los perfiles de los usuarios en la caché. |
+| `ModuloSesiones` | Consulta la caché para recuperar los perfiles al iniciar una sesión. |
+| `Main` | Ejecuta las pruebas y demuestra el funcionamiento del patrón Singleton. |
 
-Se usa el patrón Singleton en la clase CacheServicio: existe una única caché y todos los módulos la comparten. Los datos se guardan en un HashMap privado, con una clave única para cada elemento. La caché se crea recién cuando se pide por primera vez con obtenerInstancia().
+## 4. Funcionamiento
 
-Qué hace el programa:
+Al ejecutar el programa, se realizan las siguientes operaciones:
 
-- Muestra que la caché no existe hasta que se la pide por primera vez.
-- Un módulo (perfiles) guarda dos perfiles en la caché y se comprueba que no se puede guardar una clave repetida.
-- Otro módulo (sesiones) recupera los perfiles de la misma caché y avisa cuando un usuario no está.
-- Verifica si una clave existe y actualiza datos (solo si la clave ya existe).
-- Elimina un elemento y muestra la cantidad que queda.
-- Compara dos referencias con == para comprobar que es el mismo objeto y muestra el contenido final.
+1. Se solicita por primera vez la instancia de `CacheServicio`, lo que provoca la creación de la caché en memoria.
+2. El módulo de perfiles guarda dos usuarios con sus respectivos datos.
+3. Se intenta guardar nuevamente un usuario con una clave que ya existe. El sistema rechaza la operación para evitar sobrescribir los datos.
+4. El módulo de sesiones consulta la misma caché y recupera el perfil de un usuario. También intenta buscar uno que no está registrado.
+5. Se verifica la existencia de distintas claves mediante el método `existe()`.
+6. Se actualizan los datos de un usuario existente y se intenta actualizar otro que no está registrado.
+7. Se elimina un usuario y luego se intenta eliminarlo nuevamente para comprobar la validación.
+8. Finalmente, se obtienen dos referencias a la caché y se comprueba mediante el operador `==` que ambas corresponden al mismo objeto.
 
-Explicación de la clase:
+## 5. Patrón de diseño aplicado: Singleton
 
-+ instancia: atributo estático que guarda la única caché. Empieza en null, por eso se crea solo cuando se la pide (inicialización diferida).
-+ datos: HashMap privado donde se guardan los elementos. Como es private y no hay ningún método que lo devuelva, nadie de afuera puede modificarlo directamente.
-+ Constructor privado: impide crear objetos con new desde otras clases.
-+ obtenerInstancia(): crea la caché la primera vez y después devuelve siempre la misma.
-+ guardar(): agrega un elemento nuevo. Si la clave ya existe, avisa y no lo pisa.
-+ obtener(): devuelve el valor de una clave, o null si no existe.
-+ actualizar(): cambia el valor de una clave, pero solo si ya existe.
-+ eliminar(): borra un elemento, verificando antes que exista.
-+ existe(): indica si una clave está en la caché.
-+ claveValida(): validación interna que no deja guardar claves nulas o vacías.
-+ synchronized: los métodos están sincronizados para que dos hilos no modifiquen la caché al mismo tiempo.
-+ ModuloPerfiles y ModuloSesiones: piden la caché con obtenerInstancia() y la usan, pero nunca la crean.
+La clase `CacheServicio` implementa el patrón Singleton mediante los siguientes elementos:
 
-Lo que muestra en consola:
+- **Atributo estático `instancia`:** almacena la única instancia de la clase. Inicialmente tiene el valor `null`.
+- **Constructor privado:** impide que otras clases puedan crear instancias directamente utilizando `new`.
+- **Método `obtenerInstancia()`:** crea la caché la primera vez que se solicita y devuelve siempre la misma instancia en las siguientes llamadas.
+- **Inicialización diferida:** la caché se crea únicamente cuando algún módulo la necesita por primera vez.
+- **Sincronización (`synchronized`):** protege los métodos de acceso y modificación de los datos frente a posibles operaciones simultáneas.
 
-## Cómo ejecutarlo en IntelliJ IDEA
+## 6. Operaciones de la caché
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_4.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+La clase `CacheServicio` utiliza un `HashMap` para almacenar los datos mediante una clave y un valor.
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+Entre sus principales métodos se encuentran:
+
+- `guardar()`: agrega un nuevo elemento, siempre que la clave sea válida y no exista previamente.
+- `obtener()`: recupera el valor asociado a una clave.
+- `actualizar()`: modifica los datos de una clave existente.
+- `eliminar()`: elimina un elemento de la caché.
+- `existe()`: comprueba si una clave está registrada.
+- `cantidadElementos()`: devuelve la cantidad de elementos almacenados.
+- `mostrarContenido()`: muestra los datos que contiene la caché.
+
+Además, el método privado `claveValida()` evita almacenar claves nulas o vacías.
+
+## 7. Conceptos aplicados
+
+- Patrón de diseño Singleton.
+- Atributos y métodos estáticos.
+- Constructor privado.
+- Inicialización diferida.
+- Encapsulamiento.
+- Colecciones mediante `HashMap`.
+- Operaciones de almacenamiento y consulta de datos.
+- Sincronización de métodos.
+
+## 8. Ejecución
+
+El proyecto puede ejecutarse desde IntelliJ IDEA abriendo la clase `Main` y seleccionando la opción **Run**.
+
+## 9. Resultado esperado
+
+Al finalizar la ejecución, se puede observar cómo los distintos módulos comparten la misma caché, realizan operaciones sobre los datos almacenados y comprueban que no se crean instancias duplicadas.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E1.04](Compilado.2.E1.04.png)

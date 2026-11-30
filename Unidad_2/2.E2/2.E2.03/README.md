@@ -1,56 +1,123 @@
-# Ejercicio 13: Catálogo Compartido de Libros
+# Ejercicio 2.E2.03 – Catálogo centralizado de libros
 
-## Archivos del ejercicio
+## 1. Descripción del ejercicio
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+El ejercicio consiste en desarrollar un sistema que permita administrar el catálogo de libros de una biblioteca.
 
-- `Ejercicio_13.java` — clase principal con el método `main`.
-- `Libro.java`.
-- `CatalogoLibros.java`.
-- `PantallaPersonal.java`.
-- `PantallaConsulta.java`.
+El personal puede agregar nuevos libros y actualizar la cantidad de ejemplares disponibles, mientras que otras personas pueden consultar el catálogo y buscar libros por título o autor.
 
-## Descripción y funcionamiento
+Para evitar que existan diferentes versiones del catálogo, se utiliza el patrón de diseño **Singleton**, que garantiza que todas las pantallas trabajen sobre una única instancia compartida.
 
-Problema:
+## 2. Objetivo
 
-Una biblioteca tiene dos pantallas: una para el personal y otra para consultar el catálogo. Cada pantalla mantiene su propia lista de libros, por eso los títulos que carga el personal no aparecen enseguida en la pantalla de consulta.
+El objetivo principal es implementar un catálogo centralizado que permita:
 
-Solución:
+- Agregar libros con sus respectivos datos.
+- Actualizar la cantidad de ejemplares disponibles.
+- Consultar todos los libros registrados.
+- Buscar libros por título o autor.
+- Validar los datos antes de incorporarlos o modificarlos.
+- Proteger la colección para evitar modificaciones externas.
+- Garantizar que todas las pantallas utilicen el mismo catálogo.
 
-Se usa el patrón Singleton en la clase CatalogoLibros: existe un único catálogo y las dos pantallas lo comparten. Cuando el personal agrega un libro o cambia la cantidad de ejemplares, la pantalla de consulta lo ve al instante, sin volver a cargar nada, porque las dos usan el mismo objeto. La lista de libros es privada y solo se modifica con métodos que validan los datos.
+## 3. Patrón de diseño utilizado: Singleton
 
-Qué hace el programa:
+Se utiliza el patrón **Singleton** para asegurar que la clase `CatalogoLibros` tenga una única instancia compartida por las diferentes pantallas del sistema.
 
-- Muestra el catálogo inicial (vacío) desde la pantalla de consulta.
-- El personal agrega tres libros y la pantalla de consulta los muestra enseguida, sin volver a cargar los datos.
-- Busca libros por título o por autor, incluyendo una búsqueda sin resultados.
-- El personal actualiza la cantidad de ejemplares de un libro y la consulta ve la cantidad nueva.
-- Intenta agregar un código repetido, un título vacío y una cantidad negativa, y también actualizar con una cantidad negativa o un código que no existe. Todo se rechaza y el catálogo no cambia.
-- Intenta borrar y agregar libros desde la lista que devuelve la consulta y comprueba que no se puede.
-- Compara con == para comprobar que las dos pantallas usan el mismo catálogo.
+La clase cuenta con:
 
-Explicación de la clase:
+- Un atributo privado y estático llamado `instancia`, que almacena el único objeto creado.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- Un método público y estático llamado `obtenerInstancia()`, que crea el catálogo si todavía no existe y devuelve siempre el mismo objeto.
 
-+ instancia: atributo estático que guarda el único catálogo. Empieza en null.
-+ libros: lista privada (ArrayList) donde se guardan los libros. Nadie de afuera puede tocarla directamente.
-+ Constructor privado: impide crear objetos con new desde otras clases.
-+ obtenerInstancia(): crea el catálogo la primera vez y después devuelve siempre el mismo objeto.
-+ Libro: clase inmutable con código, título, autor y cantidad. Sus atributos son final; para cambiar la cantidad hay que usar el catálogo.
-+ agregarLibro(): agrega un libro y rechaza los códigos repetidos o vacíos, los títulos vacíos y las cantidades negativas.
-+ actualizarCantidad(): cambia los ejemplares de un libro según su código. Rechaza las cantidades negativas y los códigos que no existen.
-+ buscar(): devuelve los libros cuyo título o autor contienen el texto buscado, sin distinguir mayúsculas de minúsculas.
-+ listarLibros(): devuelve una copia de la lista que no se puede modificar (Collections.unmodifiableList), por eso la colección original queda encapsulada.
-+ buscarPosicion(): método privado que busca un libro por su código para controlar que no se repita.
-+ PantallaPersonal y PantallaConsulta: guardan la referencia que devuelve obtenerInstancia(). El personal agrega y actualiza libros, y la consulta los muestra y los busca. Tienen un método getCatalogo() para poder comprobar con == que usan el mismo objeto.
+De esta manera, cuando el personal agrega o modifica un libro, los cambios quedan disponibles para la pantalla de consulta sin necesidad de crear otro catálogo.
 
-Lo que muestra en consola:
+## 4. Estructura del proyecto
 
-## Cómo ejecutarlo en IntelliJ IDEA
+El proyecto está compuesto por las siguientes clases:
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_13.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+- **CatalogoLibros.java:** administra la colección de libros. Permite agregar, actualizar, buscar y listar libros, además de validar los datos ingresados.
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+- **Libro.java:** representa cada libro del catálogo. Almacena su código, título, autor y cantidad de ejemplares. También cuenta con un método para mostrar sus datos en formato de texto.
+
+- **PantallaPersonal.java:** representa la pantalla utilizada por el personal de la biblioteca. Permite agregar libros y actualizar la cantidad de ejemplares.
+
+- **PantallaConsulta.java:** representa la pantalla de consulta. Permite mostrar el catálogo completo y buscar libros por título o autor.
+
+- **Ejercicio_13.java:** contiene el método principal `main()`, desde donde se ejecutan las pruebas del sistema.
+
+## 5. Funcionamiento del sistema
+
+Al iniciar el programa, se crean dos objetos: `PantallaPersonal` y `PantallaConsulta`.
+
+Ambas clases obtienen la instancia de `CatalogoLibros` mediante el método `obtenerInstancia()`.
+
+Desde la pantalla del personal se pueden agregar libros indicando:
+
+- Código identificador.
+- Título.
+- Autor.
+- Cantidad de ejemplares.
+
+También se puede actualizar la cantidad de ejemplares de un libro utilizando su código.
+
+Desde la pantalla de consulta se puede visualizar el catálogo completo o realizar búsquedas utilizando una palabra relacionada con el título o el autor.
+
+Las búsquedas no distinguen entre mayúsculas y minúsculas y permiten encontrar coincidencias parciales.
+
+## 6. Validaciones y protección de datos
+
+El sistema incorpora diferentes validaciones para mantener la integridad del catálogo:
+
+- No permite agregar libros con códigos vacíos o nulos.
+- No permite registrar códigos que ya existen.
+- No permite agregar libros con títulos vacíos o nulos.
+- No permite registrar cantidades negativas.
+- No permite actualizar ejemplares de libros que no existen.
+- No permite actualizar cantidades con valores negativos.
+
+Además, la colección interna se mantiene privada.
+
+Los métodos `listarLibros()` y `buscar()` devuelven listas que no pueden modificarse desde afuera. Esto evita que una pantalla pueda agregar o eliminar libros directamente sin pasar por los controles del catálogo.
+
+La clase `Libro` también utiliza atributos privados y finales, por lo que sus datos no pueden modificarse después de crear cada objeto.
+
+## 7. Pruebas realizadas
+
+Desde la clase `Ejercicio_13` se realizan las siguientes pruebas:
+
+1. **Catálogo inicial:** se consulta el catálogo antes de agregar libros.
+
+2. **Registro de libros:** el personal agrega tres libros: *Rayuela*, *Don Quijote de la Mancha* y *Orgullo y prejuicio*. Luego se consulta el catálogo desde la otra pantalla para comprobar que los nuevos registros están disponibles.
+
+3. **Búsqueda de libros:** se realizan búsquedas utilizando palabras de los títulos y el apellido de un autor, como "orgullo", "Austen" y "quijote".
+
+4. **Actualización de ejemplares:** se modifica la cantidad disponible de *Don Quijote de la Mancha* y se comprueba el cambio desde la pantalla de consulta.
+
+5. **Validación de datos:** se intenta agregar un código repetido, un título vacío y una cantidad negativa. También se intenta actualizar un libro inexistente y asignar una cantidad negativa. Todas estas operaciones son rechazadas.
+
+6. **Protección de la colección:** se intenta eliminar y agregar libros directamente desde la lista obtenida mediante `listarLibros()`. Ambas operaciones son rechazadas.
+
+7. **Verificación del Singleton:** se comparan las referencias utilizadas por las dos pantallas para comprobar que ambas trabajan con el mismo catálogo.
+
+## 8. Resultado esperado
+
+Al ejecutar el programa, se observa que el personal puede agregar libros y actualizar sus ejemplares, mientras que la pantalla de consulta refleja automáticamente los cambios realizados.
+
+También se comprueba que las búsquedas funcionan por título o autor, que los datos inválidos son rechazados y que la colección no puede modificarse directamente desde las pantallas.
+
+Finalmente, se verifica que ambas pantallas utilizan una única instancia de `CatalogoLibros`.
+
+## 9. Conclusión
+
+La implementación del patrón Singleton permite centralizar la administración del catálogo de libros de una biblioteca.
+
+De esta manera, se evita la duplicación de información y se garantiza que las diferentes pantallas trabajen con los mismos datos actualizados.
+
+Además, las validaciones y la protección de la colección ayudan a mantener la integridad de la información almacenada.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E2.03](Compilado.2.E2.03.png)

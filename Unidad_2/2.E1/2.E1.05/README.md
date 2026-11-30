@@ -1,56 +1,80 @@
-# Ejercicio 5: Administrador de Dispositivos de Hardware Únicos
+# Ejercicio 2.E1.05 – Administrador de dispositivos de hardware únicos
 
-## Archivos del ejercicio
+## 1. Descripción
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Este ejercicio implementa el patrón de diseño **Singleton**, que permite garantizar que una clase tenga una única instancia y proporciona un punto de acceso global a ella.
 
-- `Ejercicio_5.java` — clase principal con el método `main`.
-- `ControladorHardware.java`.
-- `ModuloBrazoRobotico.java`.
-- `ModuloCinta.java`.
+El problema planteado corresponde a un sistema de automatización industrial en el que distintos módulos necesitan comunicarse con un mismo dispositivo de hardware mediante un puerto serial. Para evitar conflictos, se utiliza un único controlador que administra las conexiones y el envío de comandos.
 
-## Descripción y funcionamiento
+En este ejemplo, la comunicación con el hardware se simula mediante mensajes por consola.
 
-Problema:
+## 2. Objetivo
 
-En un sistema de automatización industrial, el software se comunica con un único puerto serial conectado a un dispositivo robótico. Si dos componentes envían comandos al mismo tiempo a ese puerto, pueden producirse fallas graves en el hardware.
+Implementar el patrón Singleton para asegurar que todos los módulos del sistema utilicen el mismo controlador de hardware, evitando la creación de instancias duplicadas y controlando el acceso al dispositivo.
 
-Solución:
+## 3. Estructura del proyecto
 
-Se usa el patrón Singleton en la clase ControladorHardware: existe un único controlador y todos los módulos del sistema usan ese mismo objeto para hablar con el dispositivo. Como no hay un hardware real, el puerto y los comandos se simulan con mensajes por pantalla. Antes de enviar un comando se valida que el dispositivo esté disponible.
+| Clase | Responsabilidad |
+|---|---|
+| `ControladorHardware` | Administra la conexión, el estado del dispositivo y el envío de comandos. Garantiza que exista una única instancia. |
+| `ModuloBrazoRobotico` | Solicita el controlador para enviar el comando de movimiento del brazo robótico. |
+| `ModuloCinta` | Utiliza el mismo controlador para enviar el comando de activación de la cinta transportadora. |
+| `Main` | Ejecuta las pruebas y demuestra el funcionamiento del patrón Singleton. |
 
-Qué hace el programa:
+## 4. Funcionamiento
 
-- Obtiene el controlador y muestra su estado inicial (DESCONECTADO).
-- Intenta enviar un comando con el dispositivo desconectado y comprueba que no se envía.
-- Conecta el dispositivo y el estado pasa a LISTO.
-- El módulo del brazo robótico envía un comando y el dispositivo queda OCUPADO.
-- El módulo de la cinta intenta enviar otro comando mientras el dispositivo está ocupado y no se le permite.
-- Cuando el comando termina, el dispositivo queda libre y la cinta puede enviar el suyo.
-- Compara dos referencias con == para comprobar que es el mismo objeto y muestra cuántos comandos se enviaron.
+Al ejecutar el programa, se realizan las siguientes operaciones:
 
-Explicación de la clase:
+1. Se obtiene la instancia del controlador y se consulta su estado inicial, que es `DESCONECTADO`.
+2. Se intenta enviar un comando mientras el dispositivo está desconectado. El sistema impide el envío.
+3. Se conecta el dispositivo mediante el puerto `COM3` y su estado cambia a `LISTO`.
+4. El módulo del brazo robótico envía el comando `MOVER_BRAZO 90`. El dispositivo pasa al estado `OCUPADO`.
+5. El módulo de la cinta intenta enviar el comando `ACTIVAR_CINTA` mientras el dispositivo está ocupado. El envío es rechazado.
+6. El brazo termina su operación y el dispositivo queda disponible. Entonces, la cinta puede enviar su comando.
+7. Se finaliza la ejecución del comando de la cinta y se consulta nuevamente el estado del dispositivo.
+8. Se obtienen dos referencias al controlador y se comprueba mediante el operador `==` que ambas corresponden al mismo objeto.
+9. Finalmente, se muestra la cantidad total de comandos enviados y se desconecta el dispositivo.
 
-+ instancia: atributo estático que guarda el único controlador. Empieza en null.
-+ final: la clase es final para que nadie pueda heredar de ella y crear otra versión del controlador.
-+ Constructor privado: impide crear objetos con new desde otras clases, por eso no se puede duplicar el controlador.
-+ obtenerInstancia(): crea el controlador la primera vez y después devuelve siempre la misma referencia a todos los módulos.
-+ conectado y ocupado: indican si el dispositivo está conectado y si está ejecutando un comando.
-+ conectar() y desconectar(): cambian el estado de la conexión.
-+ estaDisponible(): valida que el dispositivo esté conectado y no esté ocupado.
-+ enviarComando(): simula el envío de un comando, pero solo si el dispositivo está disponible. Devuelve true si se envió y false si no.
-+ finalizarComando(): simula que el dispositivo terminó y queda libre para el siguiente comando.
-+ leerEstado(): devuelve el estado actual: DESCONECTADO, LISTO u OCUPADO.
-+ synchronized: los métodos están sincronizados para que dos hilos no manejen el dispositivo al mismo tiempo.
-+ ModuloBrazoRobotico y ModuloCinta: piden el controlador con obtenerInstancia(), validan con estaDisponible() y recién ahí envían el comando.
+## 5. Patrón de diseño aplicado: Singleton
 
-Lo que muestra en consola:
+La clase `ControladorHardware` implementa este patrón mediante los siguientes elementos:
 
-## Cómo ejecutarlo en IntelliJ IDEA
+- **Atributo estático `instancia`:** almacena la única instancia de la clase.
+- **Constructor privado:** impide que otras clases creen objetos directamente mediante `new`.
+- **Método `obtenerInstancia()`:** crea el objeto la primera vez que se solicita y devuelve siempre la misma instancia.
+- **Sincronización (`synchronized`):** protege los métodos que administran el controlador frente a posibles accesos simultáneos.
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_5.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+## 6. Control de estados del dispositivo
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+El controlador administra tres estados posibles:
+
+- `DESCONECTADO`: el dispositivo no tiene conexión.
+- `LISTO`: está conectado y disponible para recibir comandos.
+- `OCUPADO`: está ejecutando un comando y no puede recibir otro hasta finalizarlo.
+
+Para administrar estos estados se utilizan los métodos `conectar()`, `desconectar()`, `estaDisponible()`, `enviarComando()`, `finalizarComando()` y `leerEstado()`.
+
+## 7. Conceptos aplicados
+
+- Patrón de diseño Singleton.
+- Atributos y métodos estáticos.
+- Constructor privado.
+- Encapsulamiento.
+- Control de estados.
+- Sincronización de métodos.
+- Uso compartido de una única instancia entre distintas clases.
+- Validación de disponibilidad antes de ejecutar operaciones.
+
+## 8. Simulación del hardware
+
+El programa no establece una conexión física real con un dispositivo. La comunicación mediante el puerto `COM3` y la ejecución de comandos se representan mediante mensajes en consola, permitiendo observar cómo se administra el acceso al hardware.
+
+## 9. Ejecución
+
+El proyecto puede ejecutarse desde IntelliJ IDEA abriendo la clase `Main` y seleccionando la opción **Run**.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E1.05](Compilado.2.E1.05.png)

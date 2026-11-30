@@ -1,53 +1,90 @@
-# Ejercicio 6: Gestor de Temas y Apariencia Visual
+# Ejercicio 2.E1.06 – Gestor de temas de una aplicación
 
-## Archivos del ejercicio
+## 1. Descripción
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Este ejercicio implementa el patrón de diseño **Singleton** para administrar los temas visuales de una aplicación.
 
-- `Ejercicio_6.java` — clase principal con el método `main`.
-- `GestorTemas.java`.
-- `VistaPrincipal.java`.
-- `VistaPerfil.java`.
-- `VistaConfiguracion.java`.
+El problema planteado consiste en mantener una apariencia uniforme en las distintas secciones de un sistema. Para lograrlo, se utiliza un único gestor de temas que permite cambiar entre el modo claro y el modo oscuro, haciendo que todas las vistas compartan la misma configuración visual.
 
-## Descripción y funcionamiento
+## 2. Objetivo
 
-Problema:
+Implementar el patrón Singleton para garantizar que todas las vistas de la aplicación utilicen una única instancia del gestor de temas, manteniendo sincronizados los colores de fondo y texto.
 
-Una aplicación permite cambiar entre el tema claro y el tema oscuro. Todas las vistas de la aplicación tienen que mostrar los mismos colores y actualizarse cuando el usuario cambia la preferencia.
+## 3. Estructura del proyecto
 
-Solución:
+| Clase | Responsabilidad |
+|---|---|
+| `GestorTemas` | Administra el tema actual, los colores y la cantidad de cambios realizados. Garantiza que exista una única instancia. |
+| `VistaPrincipal` | Muestra los colores correspondientes al tema actual en la vista principal. |
+| `VistaPerfil` | Consulta el gestor y muestra los colores correspondientes al tema seleccionado. |
+| `VistaConfiguracion` | Permite seleccionar un tema y muestra su configuración visual. |
+| `Main` | Ejecuta las pruebas y demuestra cómo las distintas vistas comparten la misma configuración. |
 
-Se usa el patrón Singleton en la clase GestorTemas: existe un único gestor que guarda el tema actual y sus colores. Todas las vistas le piden los datos a ese mismo objeto, por eso el estado visual no se divide entre vistas y cuando el usuario cambia el tema, todas muestran los colores nuevos.
+## 4. Funcionamiento
 
-Qué hace el programa:
+Al ejecutar el programa, se realizan las siguientes operaciones:
 
-- Muestra el tema inicial (Claro) y los colores que usa cada vista.
-- Desde la vista de Configuración se cambia a tema Oscuro y se comprueba que las tres vistas muestran los colores nuevos.
-- Alterna entre claro y oscuro con alternarTema().
-- Intenta poner un tema que no existe (Azul) y comprueba que no se acepta.
-- Compara dos referencias con == para comprobar que es el mismo objeto y muestra cuántos cambios de tema se hicieron.
+1. Se obtiene la instancia de `GestorTemas`, que inicialmente configura la aplicación con el tema claro.
+2. Se muestran los colores de fondo y texto en las vistas principal, perfil y configuración.
+3. Desde la vista de configuración se selecciona el tema oscuro.
+4. Las distintas vistas consultan nuevamente el gestor y muestran los colores correspondientes al nuevo tema.
+5. Se utiliza el método `alternarTema()` para volver a cambiar entre el modo claro y el oscuro.
+6. Se intenta seleccionar un tema inexistente, llamado `Azul`. El sistema rechaza la operación y conserva el tema actual.
+7. Finalmente, se obtienen dos referencias al gestor y se comprueba mediante el operador `==` que ambas corresponden al mismo objeto. También se muestra la cantidad de cambios de tema realizados.
 
-Explicación de la clase:
+## 5. Patrón de diseño aplicado: Singleton
 
-+ instancia: atributo estático que guarda el único gestor. Empieza en null.
-+ temaActual, colorFondo y colorTexto: atributos privados que guardan el estado visual. No se pueden modificar desde afuera.
-+ Constructor privado: impide crear objetos con new desde otras clases. Al crearse deja el tema en Claro.
-+ obtenerInstancia(): crea el gestor la primera vez y después devuelve siempre el mismo.
-+ cambiarTema(): cambia el tema, pero solo acepta "Claro" u "Oscuro". Cualquier otro valor se rechaza.
-+ alternarTema(): pasa de claro a oscuro, o de oscuro a claro.
-+ getTemaActual(), getColorFondo() y getColorTexto(): permiten consultar el estado desde cualquier vista.
-+ aplicarColores(): método privado y único lugar donde se modifican los colores, por eso solo se pueden cambiar con métodos controlados de la clase.
-+ synchronized: los métodos están sincronizados para que dos hilos no cambien el tema al mismo tiempo.
-+ VistaPrincipal, VistaPerfil y VistaConfiguracion: piden el gestor con obtenerInstancia() y consultan los colores, pero nunca lo crean.
+La clase `GestorTemas` implementa el patrón Singleton mediante los siguientes elementos:
 
-Lo que muestra en consola:
+- **Atributo estático `instancia`:** almacena la única instancia de la clase.
+- **Constructor privado:** impide que otras clases creen objetos directamente mediante `new`.
+- **Método `obtenerInstancia()`:** crea el gestor la primera vez que se solicita y devuelve siempre la misma instancia.
+- **Sincronización (`synchronized`):** protege los métodos que consultan o modifican la configuración visual frente a posibles accesos simultáneos.
 
-## Cómo ejecutarlo en IntelliJ IDEA
+De esta manera, todas las vistas acceden al mismo gestor y mantienen una configuración visual uniforme.
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_6.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+## 6. Administración de los temas
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+El gestor permite trabajar con dos temas:
+
+| Tema | Color de fondo | Color del texto |
+|---|---|---|
+| Claro | `#FFFFFF` | `#000000` |
+| Oscuro | `#121212` | `#FFFFFF` |
+
+Para administrar la configuración se utilizan los siguientes métodos:
+
+- `cambiarTema()`: permite seleccionar el tema claro u oscuro. No acepta valores diferentes.
+- `alternarTema()`: cambia automáticamente del tema claro al oscuro o viceversa.
+- `getTemaActual()`: devuelve el tema seleccionado.
+- `getColorFondo()`: devuelve el color de fondo.
+- `getColorTexto()`: devuelve el color del texto.
+- `getCantidadCambios()`: devuelve la cantidad de cambios de tema realizados.
+- `aplicarColores()`: método privado que establece los colores correspondientes al tema seleccionado.
+
+## 7. Conceptos aplicados
+
+- Patrón de diseño Singleton.
+- Atributos y métodos estáticos.
+- Constructor privado.
+- Encapsulamiento.
+- Métodos de acceso (*getters*).
+- Validación de datos.
+- Sincronización de métodos.
+- Uso compartido de una única instancia entre distintas clases.
+
+## 8. Aplicación del patrón Singleton
+
+El uso de una única instancia permite que las diferentes vistas de la aplicación consulten y utilicen la misma configuración visual.
+
+Por ejemplo, cuando el usuario selecciona el tema oscuro desde la vista de configuración, las vistas principal y perfil también reflejan ese cambio sin necesidad de crear nuevos gestores.
+
+## 9. Ejecución
+
+El proyecto puede ejecutarse desde IntelliJ IDEA abriendo la clase `Main` y seleccionando la opción **Run**.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E1.06](Compilado.2.E1.06.png)

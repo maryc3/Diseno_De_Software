@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-public class Ejercicio_10 {
+public class Main {
 public static void main(String[] args) throws InterruptedException {
   AuditorSeguridad auditor = AuditorSeguridad.obtenerInstancia();
 

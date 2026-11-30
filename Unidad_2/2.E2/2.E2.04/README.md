@@ -1,52 +1,115 @@
-# Ejercicio 14: Administrador Único de Préstamos
+# Ejercicio 2.E2.04 – Administración centralizada de préstamos de una biblioteca
 
-## Archivos del ejercicio
+## 1. Descripción del ejercicio
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+El ejercicio consiste en desarrollar un sistema que permita administrar los préstamos y las devoluciones de ejemplares de una biblioteca desde diferentes mostradores de atención.
 
-- `Ejercicio_14.java` — clase principal con el método `main`.
-- `Prestamo.java`.
-- `AdministradorPrestamos.java`.
-- `Mostrador.java`.
+El problema que se busca resolver es evitar que un mismo ejemplar sea prestado a dos socios al mismo tiempo. Para ello, todos los mostradores deben consultar y modificar un registro centralizado de préstamos activos.
 
-## Descripción y funcionamiento
+Se utiliza el patrón de diseño **Singleton**, que garantiza que exista una única instancia encargada de administrar los préstamos de toda la biblioteca.
 
-Problema:
-Dos mostradores de una biblioteca registran préstamos desde la misma aplicación. Si cada mostrador usa su propio administrador, los dos pueden prestar el mismo ejemplar físico a socios distintos. Se necesita un único lugar donde se guarde el estado de los préstamos.
+## 2. Objetivo
 
-Solución:
-Se usa el patrón Singleton en la clase AdministradorPrestamos: existe un único administrador y los dos mostradores lo comparten. El administrador guarda los préstamos activos en un mapa donde la clave es el identificador del ejemplar (por ejemplo RAY-001). Como cada clave aparece una sola vez, un ejemplar no puede estar prestado a dos socios a la vez. Cada ejemplar físico tiene su propio identificador, aunque sea del mismo título (RAY-001 y RAY-002 son dos ejemplares de Rayuela).
+El objetivo principal es implementar un administrador centralizado que permita:
 
-Qué hace el programa:
-- El Mostrador 1 presta el ejemplar RAY-001 a Ana.
-- El Mostrador 2 intenta prestar el mismo ejemplar a Luis y el préstamo se rechaza, porque ya figura prestado a Ana.
-- El Mostrador 2 presta otro ejemplar del mismo título (RAY-002) y otro libro distinto (FIC-001), y se aceptan.
-- Muestra los préstamos activos de cada socio.
-- El Mostrador 2 registra la devolución de un ejemplar que había prestado el Mostrador 1, y el ejemplar queda disponible para prestarlo de nuevo.
-- Intenta devolver un ejemplar sin préstamo activo y prestar a un socio sin nombre. Los dos casos se rechazan y la cantidad de préstamos activos no cambia.
-- Compara con == para comprobar que los dos mostradores usan el mismo administrador.
+- Registrar préstamos de ejemplares.
+- Evitar que un ejemplar tenga más de un préstamo activo.
+- Registrar devoluciones y liberar los ejemplares.
+- Consultar los préstamos activos de cada socio.
+- Validar los datos antes de registrar una operación.
+- Mantener actualizada la información compartida entre los mostradores.
+- Garantizar que todos los mostradores utilicen el mismo administrador.
 
-Explicación de la clase:
+## 3. Patrón de diseño utilizado: Singleton
 
-+ instancia: atributo estático que guarda el único administrador. Empieza en null.
-+ prestamosActivos: mapa privado (LinkedHashMap) con los préstamos que están vigentes. La clave es el identificador del ejemplar.
-+ Constructor privado: impide crear objetos con new desde otras clases.
-+ obtenerInstancia(): crea el administrador la primera vez y después devuelve siempre el mismo objeto.
-+ Prestamo: clase inmutable con el identificador del ejemplar, el socio y la fecha.
-+ registrarPrestamo(): registra un préstamo con el identificador del ejemplar, el socio y la fecha. Rechaza los datos vacíos y los ejemplares que ya están prestados, avisando a quién.
-+ registrarDevolucion(): borra el préstamo activo y deja el ejemplar disponible. Si el ejemplar no tiene un préstamo activo, lo rechaza sin modificar nada.
-+ consultarPrestamosDe(): devuelve los préstamos activos de un socio, en una lista que no se puede modificar.
-+ getCantidadPrestamosActivos(): devuelve cuántos préstamos hay vigentes.
-+ Mostrador: representa un mostrador de la biblioteca. Hay dos objetos de esta clase y los dos guardan la referencia que devuelve obtenerInstancia(). Tiene un método getAdministrador() para poder comprobar con == que usan el mismo objeto.
-+ Las solicitudes se hacen una después de otra dentro del mismo proceso, por eso no hizo falta sincronizar con hilos.
+Se utiliza el patrón **Singleton** para asegurar que la clase `AdministradorPrestamos` tenga una única instancia compartida por todos los mostradores.
 
-Lo que muestra en consola:
+La clase cuenta con:
 
-## Cómo ejecutarlo en IntelliJ IDEA
+- Un atributo privado y estático llamado `instancia`, que almacena el único objeto creado.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- Un método público y estático llamado `obtenerInstancia()`, que crea el administrador si todavía no existe y devuelve siempre el mismo objeto.
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_14.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+De esta manera, todos los mostradores trabajan sobre el mismo registro de préstamos activos. Si un mostrador registra un préstamo, los demás pueden consultar esa información inmediatamente.
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+## 4. Estructura del proyecto
+
+El proyecto está compuesto por las siguientes clases:
+
+- **AdministradorPrestamos.java:** administra los préstamos activos de la biblioteca. Permite registrar préstamos, registrar devoluciones, consultar los préstamos de un socio y obtener la cantidad de préstamos activos.
+
+- **Mostrador.java:** representa cada mostrador de atención. Permite prestar ejemplares, registrar devoluciones y consultar los préstamos activos de los socios. Cada mostrador utiliza la instancia compartida del administrador.
+
+- **Prestamo.java:** representa un préstamo individual. Almacena el identificador del ejemplar, el nombre del socio y la fecha del préstamo. También permite mostrar la fecha en formato `dd/MM/yyyy`.
+
+- **Ejercicio_14.java:** contiene el método principal `main()`, desde donde se crean los mostradores y se ejecutan las pruebas del sistema.
+
+## 5. Funcionamiento del sistema
+
+Al iniciar el programa, se crean dos mostradores: `Mostrador 1` y `Mostrador 2`.
+
+Cada uno obtiene la instancia de `AdministradorPrestamos` mediante el método `obtenerInstancia()`.
+
+Cuando un mostrador registra un préstamo, el administrador verifica que los datos sean válidos y que el ejemplar no tenga otro préstamo activo.
+
+Para almacenar los préstamos se utiliza un `Map`, implementado mediante `LinkedHashMap`. La clave es el identificador del ejemplar y el valor es el objeto `Prestamo` correspondiente.
+
+Esto permite identificar rápidamente si un ejemplar ya está prestado y evita registrar dos préstamos activos para el mismo identificador.
+
+Cuando se registra una devolución, el préstamo se elimina del registro y el ejemplar vuelve a estar disponible.
+
+## 6. Validaciones y protección de datos
+
+El sistema incorpora diferentes validaciones para mantener la integridad de la información:
+
+- No permite registrar préstamos sin identificador de ejemplar.
+- No permite registrar préstamos sin el nombre del socio.
+- No permite registrar préstamos sin una fecha.
+- No permite prestar un ejemplar que ya tenga un préstamo activo.
+- No permite registrar devoluciones de ejemplares que no estén prestados.
+
+Además, los préstamos se representan mediante la clase `Prestamo`, cuyos atributos son privados y finales. Esto evita que sus datos puedan modificarse después de crear el objeto.
+
+El método `consultarPrestamosDe()` devuelve una lista que no permite modificaciones externas, protegiendo la información del administrador.
+
+## 7. Pruebas realizadas
+
+Desde la clase `Ejercicio_14` se realizan las siguientes pruebas:
+
+1. **Primer préstamo:** el Mostrador 1 registra el préstamo del ejemplar `RAY-001` al socio Ana.
+
+2. **Préstamo duplicado:** el Mostrador 2 intenta prestar el mismo ejemplar `RAY-001` a Luis. La operación es rechazada porque ya existe un préstamo activo.
+
+3. **Otros préstamos:** el Mostrador 2 registra el préstamo de `RAY-002` a Luis y de `FIC-001` a Ana. Se comprueba que pueden existir préstamos diferentes para distintos ejemplares.
+
+4. **Consulta por socio:** se muestran los préstamos activos de Ana, Luis y Marta desde los mostradores.
+
+5. **Devolución y nuevo préstamo:** se devuelve el ejemplar `RAY-001` y luego se presta nuevamente a Marta. Esto demuestra que una devolución libera el ejemplar para que pueda volver a prestarse.
+
+6. **Operaciones rechazadas:** se intenta devolver un ejemplar que no tiene un préstamo activo y registrar un préstamo con el nombre del socio vacío. También se intenta devolver dos veces el mismo ejemplar. Se comprueba que las operaciones inválidas no alteran incorrectamente el registro.
+
+7. **Verificación del Singleton:** se comparan las referencias de los administradores utilizados por ambos mostradores para comprobar que apuntan al mismo objeto.
+
+## 8. Resultado esperado
+
+Al ejecutar el programa, se observa que los dos mostradores comparten la información de los préstamos.
+
+Cuando un ejemplar ya está prestado, el segundo mostrador no puede volver a prestarlo. Sin embargo, después de registrar su devolución, el ejemplar queda disponible para un nuevo préstamo.
+
+También se pueden consultar los préstamos activos de cada socio y verificar que las operaciones inválidas son rechazadas.
+
+Finalmente, se comprueba que ambos mostradores utilizan una única instancia de `AdministradorPrestamos`.
+
+## 9. Conclusión
+
+La implementación del patrón Singleton permite centralizar la administración de los préstamos de una biblioteca.
+
+De esta manera, todos los mostradores trabajan con la misma información y se evita que un ejemplar sea prestado a más de un socio al mismo tiempo.
+
+El sistema también permite controlar las devoluciones, consultar los préstamos activos y mantener organizada la información de las operaciones realizadas.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E2.04](Compilado.2.E2.04.png)

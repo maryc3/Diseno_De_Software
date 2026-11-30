@@ -1,58 +1,115 @@
-# Ejercicio 10: Contenedor de Estado Global y Auditoría de Seguridad
+# Ejercicio 2.E1.10: Auditor de seguridad centralizado
 
-## Archivos del ejercicio
+## 1. Descripción del problema
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Un sistema necesita registrar las acciones importantes realizadas por sus operadores, como transferencias y cambios de privilegios.
 
-- `Ejercicio_10.java` — clase principal con el método `main`.
-- `RegistroAuditoria.java`.
-- `AuditorSeguridad.java`.
-- `ModuloTransferencias.java`.
-- `ModuloPrivilegios.java`.
-- `OperadorHilo.java`.
+Estos registros deben almacenarse en un único lugar, mantener un orden cronológico y evitar modificaciones o eliminaciones no autorizadas.
 
-## Descripción y funcionamiento
+Además, el sistema debe permitir que varios operadores registren eventos simultáneamente sin perder información ni generar registros duplicados.
 
-Problema:
+## 2. Objetivo
 
-En una aplicación de alta seguridad, todas las acciones críticas de los operadores (como transferencias o cambios de privilegios) tienen que pasar por un auditor central que guarde una traza de auditoría con el identificador de sesión y la fecha y hora. Esa traza no puede alterarse, tiene que mantener el orden en que ocurrieron los eventos y tiene que funcionar bien cuando muchos hilos registran a la vez.
+Implementar el patrón de diseño **Singleton** para garantizar que exista una única instancia del auditor de seguridad.
 
-Solución:
+Se busca centralizar el registro de eventos, proteger la información almacenada, mantener una numeración consecutiva y verificar la integridad de la traza de auditoría.
 
-Se usa el patrón Singleton en la clase AuditorSeguridad: existe un único auditor y todos los módulos le envían sus eventos. Cada evento se guarda como un RegistroAuditoria inmutable, con un número correlativo, la sesión, el operador, la acción y la fecha y hora. El Singleton tiene protecciones extra contra la duplicación y usa un cerrojo de lectura/escritura para que sea seguro con varios hilos.
+## 3. Patrón de diseño utilizado: Singleton
 
-Qué hace el programa:
+El patrón Singleton permite que una clase tenga una única instancia y proporciona un método para acceder a ella.
 
-- Dos módulos (transferencias y privilegios) registran acciones críticas.
-- Muestra la cantidad de registros y la traza completa, en el orden en que ocurrieron.
-- Intenta borrar y agregar registros en la traza desde afuera y comprueba que no se puede.
-- Cuatro operadores (hilos) registran 250 eventos cada uno al mismo tiempo y se comprueba que se guardan los 1003 registros, con numeración continua y orden cronológico.
-- Compara dos referencias con == y prueba un ataque por reflexión para crear un segundo auditor, que queda bloqueado.
+En este ejercicio se aplica en la clase `AuditorSeguridad`, encargada de registrar y administrar los eventos del sistema.
 
-Explicación de la clase:
+Para implementarlo se utiliza:
 
-+ instancia: atributo estático y final que guarda el único auditor. Se crea al cargar la clase, lo que es seguro para varios hilos.
-+ final en la clase: nadie puede heredar de AuditorSeguridad para crear otra versión.
-+ Sin Serializable ni Cloneable: la clase no implementa esas interfaces, así que no se puede duplicar copiándola.
-+ Constructor privado con protección: si alguien intenta saltarse el constructor privado con reflexión, el constructor detecta que ya existe una instancia y lanza un error.
-+ obtenerInstancia(): devuelve siempre el mismo auditor.
-+ RegistroAuditoria: clase inmutable. Sus atributos son final y no tiene métodos para cambiarlos, por eso un registro guardado no se puede alterar.
-+ registrarEvento(): agrega un registro al final de la traza. El número y la fecha se asignan dentro del bloqueo de escritura, por eso el orden cronológico es estricto.
-+ ReentrantReadWriteLock: permite que varios hilos lean a la vez, pero solo uno escriba por vez.
-+ getCantidadRegistros(): devuelve la cantidad de registros guardados.
-+ obtenerTraza(): devuelve una copia de la traza que no se puede modificar (Collections.unmodifiableList), por eso desde afuera no se puede borrar ni agregar nada.
-+ verificarIntegridad(): comprueba que los números sean consecutivos y que ninguna fecha sea anterior a la del registro previo.
-+ ModuloTransferencias, ModuloPrivilegios y OperadorHilo: piden el auditor con obtenerInstancia() y le envían eventos, pero nunca lo crean.
+- Una variable estática llamada `instancia`, que almacena el único objeto.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- El método `obtenerInstancia()`, que devuelve siempre el mismo objeto.
 
-Lo que muestra en consola: 
+La instancia se crea al cargar la clase mediante una variable `static final`, lo que permite garantizar su inicialización única y segura.
 
-## Ejercitacion 2.E.2: ejercicios 11 a 20
+Además, el constructor incluye una protección adicional contra los intentos de crear otra instancia mediante reflexión.
 
-## Cómo ejecutarlo en IntelliJ IDEA
+## 4. Estructura del proyecto
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_10.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+Los archivos del ejercicio se encuentran dentro de la carpeta `src`:
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+- **Main.java:** contiene el método principal y realiza las pruebas del funcionamiento.
+- **AuditorSeguridad.java:** administra la instancia única, registra los eventos y controla la integridad de la información.
+- **RegistroAuditoria.java:** representa cada evento registrado, almacenando su número, sesión, operador, acción y fecha.
+- **ModuloTransferencias.java:** registra las operaciones de transferencia realizadas por los operadores.
+- **ModuloPrivilegios.java:** registra los cambios de privilegios de los usuarios.
+- **OperadorHilo.java:** representa operadores que registran eventos de manera concurrente mediante hilos.
+
+## 5. Registro de eventos
+
+La clase `AuditorSeguridad` mantiene una lista llamada `traza`, donde se almacenan todos los eventos registrados.
+
+Cada registro contiene:
+
+- Número consecutivo.
+- Identificador de sesión.
+- Nombre del operador.
+- Acción realizada.
+- Fecha y hora del evento.
+
+El método `registrarEvento()` agrega un nuevo registro al final de la lista. También asigna automáticamente su número y fecha de registro.
+
+La numeración comienza en 1 y aumenta con cada nuevo evento.
+
+La clase `RegistroAuditoria` utiliza el método `descripcion()` para mostrar la información de cada registro en un formato organizado.
+
+## 6. Protección de la información y concurrencia
+
+Para proteger los registros cuando varios hilos acceden al auditor, se utiliza `ReentrantReadWriteLock`.
+
+Este mecanismo permite:
+
+- **Bloqueo de escritura:** solamente un hilo puede registrar un evento a la vez. Esto protege la numeración consecutiva y el orden cronológico.
+- **Bloqueo de lectura:** varios hilos pueden consultar la información simultáneamente.
+
+También se protege la traza mediante el método `obtenerTraza()`, que devuelve una copia de la lista sin posibilidad de modificarla desde afuera.
+
+De esta manera, los módulos pueden consultar los registros, pero no pueden agregar ni eliminar elementos directamente.
+
+## 7. Verificación de integridad
+
+La clase `AuditorSeguridad` incluye el método `verificarIntegridad()`, que comprueba que:
+
+- Los números de los registros sean consecutivos, comenzando desde 1.
+- Ninguna fecha sea anterior a la del registro que aparece inmediatamente antes.
+
+Si ambas condiciones se cumplen, el método devuelve `true`. De lo contrario, devuelve `false`.
+
+Esto permite comprobar que la información almacenada mantenga una secuencia coherente.
+
+## 8. Pruebas realizadas
+
+El programa principal realiza las siguientes pruebas:
+
+1. Obtiene la instancia única del auditor.
+2. Utiliza los módulos de transferencias y privilegios para registrar acciones críticas.
+3. Consulta la cantidad de registros y muestra la traza completa.
+4. Intenta eliminar y agregar elementos directamente desde la lista obtenida, comprobando que no sea posible modificarla.
+5. Crea cuatro operadores que trabajan simultáneamente, cada uno registrando 250 eventos.
+6. Espera a que todos los hilos terminen su ejecución.
+7. Comprueba que existan los 1003 registros esperados y verifica su integridad.
+8. Obtiene dos referencias al auditor y las compara mediante `==` para comprobar que ambas corresponden al mismo objeto.
+9. Intenta crear una segunda instancia utilizando reflexión para comprobar que el constructor impida la duplicación.
+
+## 9. Ejecución del programa
+
+Para ejecutar el ejercicio desde IntelliJ IDEA:
+
+1. Abrir la carpeta del ejercicio como proyecto.
+2. Verificar que los archivos Java se encuentren dentro de la carpeta `src`.
+3. Abrir el archivo `Main.java`.
+4. Ejecutar el método `main` utilizando el botón verde de ejecución.
+
+El resultado de las pruebas se muestra en la consola de IntelliJ IDEA.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E1.10](Compilado.2.E1.10.png)

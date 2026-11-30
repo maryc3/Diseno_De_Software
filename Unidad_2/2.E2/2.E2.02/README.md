@@ -1,56 +1,106 @@
-# Ejercicio 12: Registro Centralizado de Actividades de la Biblioteca
+# Ejercicio 2.E2.02 – Registro centralizado de actividades de una biblioteca
 
-## Archivos del ejercicio
+## 1. Descripción del ejercicio
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+El ejercicio consiste en desarrollar un sistema que permita registrar y consultar las actividades realizadas por los distintos sectores de una biblioteca.
 
-- `Ejercicio_12.java` — clase principal con el método `main`.
-- `Actividad.java`.
-- `RegistroActividades.java`.
-- `SectorPrestamos.java`.
-- `SectorDevoluciones.java`.
-- `SectorAtencionSocios.java`.
+Los sectores de Préstamos, Devoluciones y Atención a socios necesitan guardar sus operaciones en un único historial, para poder consultar posteriormente qué actividades se realizaron, en qué sector y en qué momento.
 
-## Descripción y funcionamiento
+Para resolver esta necesidad, se utiliza el patrón de diseño **Singleton**, que garantiza que exista una única instancia de la clase encargada de administrar el registro de actividades.
 
-Problema:
+## 2. Objetivo
 
-Los sectores de préstamos, devoluciones y atención a socios de la biblioteca registran sus actividades por separado. Eso hace difícil reconstruir qué operaciones se hicieron y en qué orden. Se necesita un único registro compartido mientras la aplicación está en ejecución.
+El objetivo principal es implementar un registro centralizado que permita:
 
-Solución:
+- Registrar actividades de diferentes sectores.
+- Guardar automáticamente la fecha y hora de cada actividad.
+- Consultar el historial completo de operaciones.
+- Filtrar las actividades según el sector que las realizó.
+- Proteger la información almacenada para evitar modificaciones externas.
+- Garantizar que todos los sectores utilicen el mismo registro.
 
-Se usa el patrón Singleton en la clase RegistroActividades: existe un único registro y los tres sectores le envían sus actividades. Cada actividad se guarda con la fecha, la hora, el sector y la descripción, en el orden en que se incorporó. La lista donde se guardan es privada y las consultas devuelven copias que no se pueden modificar, por eso no se puede alterar el historial desde afuera.
+## 3. Patrón de diseño utilizado: Singleton
 
-Qué hace el programa:
+Se utiliza el patrón **Singleton** para asegurar que la clase `RegistroActividades` tenga una única instancia compartida por todos los sectores de la biblioteca.
 
-- Los tres sectores (préstamos, devoluciones y atención a socios) registran actividades en el mismo registro.
-- Muestra el historial completo en el orden en que se incorporaron las actividades.
-- Filtra las actividades por sector, incluyendo un sector que no tiene actividades.
-- Muestra la cantidad total de eventos registrados.
-- Intenta borrar y vaciar el historial desde la consulta y comprueba que no se puede. También intenta registrar actividades con el sector o la descripción vacíos y comprueba que se rechazan.
-- Compara con == para comprobar que es el mismo objeto y que los tres sectores usan el mismo registro.
+La clase cuenta con:
 
-Explicación de la clase:
+- Un atributo privado y estático llamado `instancia`, que almacena el único objeto creado.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- Un método público y estático llamado `obtenerInstancia()`, que crea el objeto si todavía no existe y devuelve siempre la misma instancia.
 
-+ instancia: atributo estático que guarda el único registro. Empieza en null.
-+ actividades: lista privada (ArrayList) donde se guardan las actividades en el orden en que llegan.
-+ Constructor privado: impide crear objetos con new desde otras clases.
-+ obtenerInstancia(): crea el registro la primera vez y después devuelve siempre el mismo objeto.
-+ Actividad: clase inmutable con la fecha y hora, el sector y la descripción. Sus atributos son final, así que una actividad guardada no se puede modificar.
-+ registrar(): agrega una actividad al final del historial con la fecha y la hora actuales. Rechaza el sector o la descripción vacíos.
-+ obtenerHistorial(): devuelve una copia del historial que no se puede modificar (Collections.unmodifiableList), por eso la lista original queda protegida.
-+ filtrarPorSector(): recorre las actividades y devuelve solo las del sector pedido.
-+ getCantidadEventos(): devuelve cuántas actividades hay registradas.
-+ SectorPrestamos, SectorDevoluciones y SectorAtencionSocios: guardan la referencia que devuelve obtenerInstancia() y registran sus actividades. Tienen un método getRegistro() para poder comprobar con == que los tres usan el mismo objeto.
-+ La clase no es solo static: el registro es un objeto con su propio estado (la lista de actividades), y solo el método obtenerInstancia() y el atributo instancia son estáticos.
+De esta manera, los distintos sectores pueden registrar sus actividades sin crear historiales independientes.
 
-Lo que muestra en consola:
+## 4. Estructura del proyecto
 
-## Cómo ejecutarlo en IntelliJ IDEA
+El proyecto está compuesto por las siguientes clases:
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_12.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+- **Actividad.java:** representa una actividad registrada. Almacena la fecha, la hora, el sector y la descripción de la operación. También permite mostrar esos datos en un formato legible.
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+- **RegistroActividades.java:** contiene la instancia única y administra el historial. Permite registrar actividades, consultar el historial completo, filtrar por sector y obtener la cantidad total de eventos.
+
+- **SectorPrestamos.java:** representa el sector de préstamos. Registra las operaciones relacionadas con el préstamo de libros a los socios.
+
+- **SectorDevoluciones.java:** representa el sector de devoluciones. Registra las operaciones relacionadas con la devolución de libros.
+
+- **SectorAtencionSocios.java:** representa el sector de atención a socios. Registra inscripciones y consultas del catálogo.
+
+- **Ejercicio_12.java:** contiene el método principal `main()`, desde donde se ejecutan las pruebas del sistema y se verifican sus funcionalidades.
+
+## 5. Funcionamiento del sistema
+
+Cuando se crea un objeto de cualquiera de los tres sectores, su constructor solicita la instancia de `RegistroActividades` mediante el método `obtenerInstancia()`.
+
+Luego, cada sector utiliza el método `registrar()` para guardar sus operaciones.
+
+Cada actividad almacena automáticamente la fecha y hora actuales mediante `LocalDateTime.now()`, junto con el nombre del sector y una descripción.
+
+El registro permite consultar todas las actividades en el orden en que fueron incorporadas y también filtrarlas por sector.
+
+## 6. Validaciones y protección de datos
+
+El sistema incorpora diferentes mecanismos para mantener la integridad de la información:
+
+- No permite registrar actividades si el nombre del sector está vacío o es nulo.
+- No permite registrar actividades si la descripción está vacía o es nula.
+- El historial interno se mantiene privado.
+- El método `obtenerHistorial()` devuelve una copia del historial que no puede modificarse desde afuera.
+- El método `filtrarPorSector()` también devuelve una lista que no permite modificaciones externas.
+
+Estas medidas evitan que otros componentes puedan alterar directamente los registros almacenados.
+
+## 7. Pruebas realizadas
+
+Desde la clase `Ejercicio_12` se realizan las siguientes pruebas:
+
+1. **Registro de actividades:** los tres sectores registran diferentes operaciones, como préstamos, devoluciones, inscripciones y consultas del catálogo.
+
+2. **Consulta del historial completo:** se muestran todas las actividades registradas, respetando el orden de incorporación.
+
+3. **Filtrado por sector:** se consultan por separado las actividades de Préstamos, Devoluciones, Atención a socios y Administración.
+
+4. **Cantidad de eventos:** se muestra el total de actividades registradas.
+
+5. **Protección del historial:** se intenta eliminar una actividad y vaciar la lista obtenida mediante `obtenerHistorial()`. Ambas operaciones son rechazadas. También se comprueba que los registros inválidos no modifican la cantidad de eventos.
+
+6. **Verificación del Singleton:** se comparan dos referencias obtenidas mediante `obtenerInstancia()` y las referencias utilizadas por los tres sectores. Se comprueba que todas apuntan al mismo objeto.
+
+## 8. Resultado esperado
+
+Al ejecutar el programa, se observa que los distintos sectores pueden registrar sus operaciones en un único historial compartido.
+
+El sistema muestra las actividades con su fecha, hora, sector y descripción. También permite consultar los registros por sector y conocer la cantidad total de eventos.
+
+Por último, las pruebas demuestran que el historial está protegido contra modificaciones externas y que todos los sectores utilizan la misma instancia de `RegistroActividades`.
+
+## 9. Conclusión
+
+La implementación del patrón Singleton permite centralizar el registro de actividades de una biblioteca, evitando que cada sector mantenga su propio historial.
+
+De esta manera, se obtiene una administración organizada de las operaciones, facilitando su consulta y manteniendo protegida la información registrada.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E2.02](Compilado.2.E2.02.png)

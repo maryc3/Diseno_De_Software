@@ -1,54 +1,128 @@
-# Ejercicio 15: Gestor Concurrente de Reservas de una Sala de Lectura
+# Ejercicio 2.E2.05 – Sistema centralizado de reservas con acceso concurrente
 
-## Archivos del ejercicio
+## 1. Descripción del ejercicio
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+El ejercicio consiste en desarrollar un sistema de reservas para una sala con capacidad limitada a 10 lugares.
 
-- `Ejercicio_15.java` — clase principal con el método `main`.
-- `GestorReservas.java`.
-- `PuestoAtencion.java`.
+Diferentes puestos de atención pueden recibir solicitudes de reserva al mismo tiempo. El problema que se busca resolver es evitar que se asignen más lugares de los disponibles o que un mismo socio tenga varias reservas activas.
 
-## Descripción y funcionamiento
+Para solucionar esta situación, se utiliza el patrón de diseño **Singleton**, junto con mecanismos de sincronización que permiten administrar correctamente las solicitudes concurrentes.
 
-Problema:
+## 2. Objetivo
 
-Una biblioteca tiene una sala de lectura con diez lugares. Varios puestos de atención (simulados con hilos) reciben solicitudes al mismo tiempo. Si cada puesto controla su propia disponibilidad, se aceptan más reservas que lugares.
+El objetivo principal es implementar un gestor centralizado de reservas que permita:
 
-Solución:
+- Administrar una capacidad máxima de 10 lugares.
+- Recibir solicitudes de diferentes puestos de atención.
+- Evitar que se supere la capacidad de la sala.
+- Impedir que un socio tenga más de una reserva activa.
+- Permitir cancelar reservas.
+- Calcular la cantidad de lugares disponibles.
+- Garantizar que todos los puestos utilicen el mismo gestor.
+- Evitar problemas cuando varias solicitudes llegan simultáneamente.
 
-Se usa el patrón Singleton en la clase GestorReservas: existe un único gestor y todos los puestos lo comparten. Los métodos que usan los cupos son synchronized, así solo un hilo a la vez puede comprobar si hay lugar y registrar la reserva. Como esas dos acciones se hacen juntas, sin que otro hilo se meta en el medio, nunca se aceptan más de diez reservas. La creación de la instancia también está protegida con synchronized, para que dos hilos no creen dos gestores.
+## 3. Patrón de diseño utilizado: Singleton
 
-Qué hace el programa:
+Se utiliza el patrón **Singleton** para asegurar que la clase `GestorReservas` tenga una única instancia compartida por todos los puestos de atención.
 
-- Lanza 35 hilos (puestos de atención) al mismo tiempo, cada uno con un socio distinto. El gestor todavía no existe: lo crean los propios hilos.
-- Cuenta cuántas reservas se aceptaron (siempre 10) y cuántas se rechazaron por falta de lugares (siempre 25), y comprueba que nunca se pasó de 10 reservas ni quedaron lugares negativos.
-- Comprueba que los 35 puestos y el main usaron el mismo gestor.
-- Intenta reservar dos veces para el mismo socio y se rechaza por duplicada.
-- Intenta reservar con la sala llena y se rechaza por falta de lugares.
-- Cancela una reserva y comprueba que el lugar se recupera y se puede usar. Después intenta cancelar una reserva que no existe y comprueba que los lugares disponibles no aumentan.
-- Muestra las reservas activas y los lugares disponibles.
+La clase cuenta con:
 
-Explicación de la clase:
+- Un atributo privado y estático llamado `instancia`, que almacena el único objeto creado.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- Un método público y estático llamado `obtenerInstancia()`, que crea el gestor si todavía no existe y devuelve siempre el mismo objeto.
 
-+ CAPACIDAD: constante con la cantidad de lugares de la sala (10).
-+ instancia: atributo estático que guarda el único gestor. Empieza en null.
-+ reservasActivas: conjunto privado (HashSet) con los socios que tienen una reserva. Un conjunto no admite elementos repetidos, por eso un socio no puede reservar dos veces.
-+ Constructor privado: impide crear objetos con new desde otras clases.
-+ obtenerInstancia(): es synchronized, por eso aunque muchos hilos la pidan a la vez, se crea un solo gestor.
-+ reservar(): es synchronized. Rechaza los socios vacíos, las reservas duplicadas y las solicitudes cuando ya hay 10 reservas. Si no, registra la reserva. Devuelve ACEPTADA, DUPLICADA, SIN_LUGARES o SOCIO_INVALIDO.
-+ cancelar(): es synchronized. Quita la reserva del socio y devuelve true. Si el socio no tenía reserva, devuelve false y no cambia nada.
-+ getLugaresDisponibles(): calcula 10 menos la cantidad de reservas, por eso nunca queda negativo.
-+ getCantidadReservas() y getReservasActivas(): permiten consultar las reservas. La lista que devuelve es una copia ordenada que no se puede modificar.
-+ PuestoAtencion: clase que extiende Thread y simula un puesto de atención. Pide el gestor con obtenerInstancia() y reserva un lugar para su socio. Guarda el resultado y la referencia al gestor para que el main pueda comprobarlos.
-+ Cuáles son los 10 socios que consiguen lugar puede cambiar en cada ejecución, porque depende de qué hilo llega primero. Lo que no cambia es que siempre se aceptan exactamente 10.
+El método `obtenerInstancia()` utiliza la palabra clave `synchronized` para evitar que dos hilos creen instancias diferentes al mismo tiempo.
 
-Lo que muestra en consola:
+De esta manera, todas las solicitudes se administran desde un único lugar.
 
-## Cómo ejecutarlo en IntelliJ IDEA
+## 4. Estructura del proyecto
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_15.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+El proyecto está compuesto por las siguientes clases:
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+- **GestorReservas.java:** administra las reservas activas. Controla la capacidad de la sala, registra y cancela reservas, calcula los lugares disponibles y devuelve la lista de socios con reservas activas.
+
+- **PuestoAtencion.java:** representa un puesto de atención. Hereda de la clase `Thread`, por lo que cada puesto puede ejecutar una solicitud de reserva en un hilo independiente.
+
+- **Ejercicio_15.java:** contiene el método principal `main()`, desde donde se crean los puestos de atención y se realizan las pruebas de funcionamiento del sistema.
+
+## 5. Funcionamiento del sistema
+
+La sala tiene una capacidad máxima de 10 lugares, definida mediante la constante `CAPACIDAD`.
+
+Al iniciar el programa, se crean 35 puestos de atención, cada uno asociado a un socio diferente.
+
+Los puestos comienzan a ejecutar sus solicitudes mediante el método `start()`. Cada hilo obtiene la instancia compartida de `GestorReservas` y solicita una reserva.
+
+El gestor verifica las condiciones antes de aceptar cada solicitud:
+
+- Que el nombre del socio sea válido.
+- Que el socio no tenga una reserva activa.
+- Que todavía existan lugares disponibles.
+
+Si se cumplen todas las condiciones, la reserva se registra. De lo contrario, se devuelve el motivo del rechazo.
+
+Para esperar a que todos los puestos terminen sus operaciones, el programa utiliza `join()`.
+
+## 6. Sincronización y validaciones
+
+El sistema utiliza `synchronized` para proteger las operaciones que pueden ser ejecutadas simultáneamente por diferentes hilos.
+
+En particular:
+
+- `obtenerInstancia()` evita la creación simultánea de más de un gestor.
+- `reservar()` realiza la validación y el registro de la reserva como una única operación, evitando que dos hilos ocupen el mismo último lugar.
+- `cancelar()` protege la eliminación de reservas.
+- Los métodos que consultan la cantidad de reservas, los lugares disponibles y la lista de reservas también están sincronizados.
+
+El sistema contempla los siguientes resultados al intentar reservar:
+
+- **ACEPTADA:** la reserva fue registrada correctamente.
+- **DUPLICADA:** el socio ya tiene una reserva activa.
+- **SIN_LUGARES:** se alcanzó la capacidad máxima de la sala.
+- **SOCIO_INVALIDO:** el nombre del socio es nulo o está vacío.
+
+Además, las reservas se almacenan en un `HashSet`, que evita que un mismo socio aparezca más de una vez.
+
+El método `getReservasActivas()` devuelve una copia ordenada de la lista, protegida contra modificaciones externas.
+
+## 7. Pruebas realizadas
+
+Desde la clase `Ejercicio_15` se realizan las siguientes pruebas:
+
+1. **Solicitudes simultáneas:** se crean 35 puestos de atención y se ejecutan sus solicitudes al mismo tiempo. Se comprueba que solamente se acepten 10 reservas y que las restantes sean rechazadas por falta de lugares.
+
+2. **Verificación de capacidad:** se comprueba que la cantidad de reservas activas nunca supere los 10 lugares y que los lugares disponibles no sean negativos.
+
+3. **Verificación del Singleton:** se comprueba que los 35 puestos y el programa principal utilicen la misma instancia de `GestorReservas`.
+
+4. **Reserva duplicada:** se intenta registrar una segunda reserva para un socio que ya tiene una activa. La operación es rechazada.
+
+5. **Sala completa:** se intenta realizar una nueva reserva cuando no quedan lugares disponibles. El sistema la rechaza.
+
+6. **Cancelaciones:** se cancela una reserva existente y se comprueba que el lugar vuelve a estar disponible. Luego se utiliza ese lugar para registrar una nueva reserva.
+
+7. **Cancelación inexistente:** se intenta cancelar una reserva que no existe y se comprueba que la cantidad de lugares disponibles no cambia.
+
+8. **Consulta de reservas:** se muestra la cantidad de reservas activas y la lista de socios que todavía tienen un lugar reservado.
+
+## 8. Resultado esperado
+
+Al ejecutar el programa, los 35 puestos realizan solicitudes de reserva de manera concurrente.
+
+Como la sala tiene una capacidad máxima de 10 lugares, solamente se aceptan 10 reservas y las demás son rechazadas por falta de disponibilidad.
+
+También se comprueba que no se pueden registrar reservas duplicadas, que las cancelaciones liberan lugares y que todos los puestos trabajan con el mismo gestor.
+
+El resultado demuestra que la sincronización permite controlar correctamente el acceso concurrente y mantener la capacidad de la sala.
+
+## 9. Conclusión
+
+La implementación del patrón Singleton permite centralizar la administración de las reservas, mientras que el uso de `synchronized` evita inconsistencias cuando diferentes hilos intentan realizar operaciones al mismo tiempo.
+
+De esta manera, el sistema garantiza que no se supere la capacidad máxima de la sala, evita reservas duplicadas y permite administrar las cancelaciones correctamente.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E2.05](Compilado.2.E2.05.png)

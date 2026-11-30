@@ -1,51 +1,104 @@
-# Ejercicio 8: Refactorización hacia Inyección de Dependencias
+# Ejercicio 2.E1.08: Pasarela de pago única
 
-## Archivos del ejercicio
+## 1. Descripción del problema
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Un sistema de comercio electrónico necesita procesar pagos desde diferentes servicios, como la realización de pedidos y la renovación de suscripciones.
 
-- `Ejercicio_8.java` — clase principal con el método `main`.
-- `PasarelaPago.java`.
-- `PasarelaPagoReal.java`.
-- `PasarelaFalsa.java`.
-- `ServicioPedidos.java`.
-- `ServicioSuscripciones.java`.
+Para evitar inconsistencias, todos los servicios deben utilizar una única pasarela de pago. Además, el sistema debe permitir realizar pruebas sin efectuar pagos reales.
 
-## Descripción y funcionamiento
+## 2. Objetivo
 
-Problema:
+Implementar el patrón de diseño **Singleton** para garantizar que exista una única instancia de la pasarela de pago.
 
-Una aplicación vieja llama directamente a la pasarela de pago con PasarelaPago.obtenerInstancia() desde muchas partes del código. Eso deja a las clases pegadas a la pasarela real y es difícil probarlas por separado, porque no se puede cambiar la pasarela por una falsa.
+También se busca permitir que diferentes servicios compartan esa misma instancia y utilizar una pasarela falsa para probar el funcionamiento sin modificar los pagos procesados por la pasarela principal.
 
-Solución:
+## 3. Patrón de diseño utilizado: Singleton
 
-Se mantiene el Singleton, pero se cambia la forma de usarlo. Se crea una interfaz PasarelaPago y la clase PasarelaPagoReal (el Singleton) la implementa. Las clases que necesitan pagar (ServicioPedidos y ServicioSuscripciones) ya no llaman a obtenerInstancia(): reciben la pasarela por el constructor. La única parte que pide la instancia es el main, que entrega ese mismo objeto a los servicios. Esto se llama inyección de dependencias.
+El patrón Singleton permite que una clase tenga una única instancia y proporciona un método para acceder a ella.
 
-Qué hace el programa:
+En este ejercicio se aplica en la clase `PasarelaPagoReal`, que centraliza el procesamiento de los pagos.
 
-El main crea la pasarela una sola vez con obtenerInstancia().
-Le entrega la pasarela a los servicios por el constructor y los usa para hacer pagos.
-Compara dos referencias con == y muestra que los pagos de ambos servicios pasaron por la misma pasarela (3 pagos en total).
-Muestra un pago rechazado por monto inválido.
-Prueba un servicio con una PasarelaFalsa (que no cobra nada) y comprueba que el servicio funciona sin usar la pasarela real.
+Para implementarlo se utiliza:
 
-Explicación de la clase:
+- Una variable estática llamada `instancia`, que almacena el único objeto.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- El método `obtenerInstancia()`, que crea la pasarela la primera vez que se solicita y luego devuelve siempre el mismo objeto.
 
-PasarelaPago: interfaz con el método pagar(). Los servicios dependen de esta interfaz y no de una clase concreta.
-PasarelaPagoReal: es el Singleton e implementa la interfaz. Tiene constructor privado, el atributo estático instancia y el método obtenerInstancia(), por eso sigue habiendo una única pasarela.
-pagar(): simula el pago. Rechaza los montos que no son mayores a cero y cuenta los pagos aprobados.
-ServicioPedidos y ServicioSuscripciones: reciben la pasarela por el constructor y la guardan en un atributo. No usan new ni obtenerInstancia() para conseguirla.
-PasarelaFalsa: otra implementación de la interfaz, pensada para pruebas. Guarda el último monto recibido, sin pagar de verdad.
-Ventaja: gracias a la interfaz se puede entregar la pasarela real o la falsa sin cambiar el código de los servicios, y así se pueden probar de forma aislada.
-main: es el único lugar que conoce la clase concreta y arma las piezas (pasarela y servicios).
+El método `obtenerInstancia()` utiliza `synchronized` para controlar el acceso cuando varios hilos intentan obtener la instancia al mismo tiempo.
 
-Lo que muestra en consola:
+## 4. Estructura del proyecto
 
-## Cómo ejecutarlo en IntelliJ IDEA
+Los archivos del ejercicio se encuentran dentro de la carpeta `src`:
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_8.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+- **Main.java:** contiene el método principal y realiza las pruebas del funcionamiento.
+- **PasarelaPago.java:** define la interfaz que establece el método `pagar()`.
+- **PasarelaPagoReal.java:** implementa la pasarela principal y el patrón Singleton.
+- **PasarelaFalsa.java:** implementa una pasarela de prueba que simula los pagos.
+- **ServicioPedidos.java:** utiliza la pasarela para procesar los pagos de los pedidos.
+- **ServicioSuscripciones.java:** utiliza la pasarela para renovar las suscripciones.
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+## 5. Interfaz PasarelaPago
+
+La interfaz `PasarelaPago` define el método:
+
+- `pagar(String cliente, int monto)`: recibe el nombre del cliente y el monto del pago, y devuelve un valor booleano que indica si el pago fue aprobado o rechazado.
+
+Tanto `PasarelaPagoReal` como `PasarelaFalsa` implementan esta interfaz.
+
+Esto permite que los servicios trabajen con una abstracción, sin depender exclusivamente de una implementación concreta de la pasarela.
+
+## 6. Funcionamiento de la pasarela de pago real
+
+La clase `PasarelaPagoReal` administra los pagos y mantiene un contador llamado `cantidadPagos`.
+
+Sus principales métodos son:
+
+- `obtenerInstancia()`: devuelve la única instancia de la pasarela.
+- `pagar()`: procesa el pago, rechaza los montos menores o iguales a cero y registra los pagos aprobados.
+- `getCantidadPagos()`: devuelve la cantidad de pagos aprobados.
+
+Los métodos que acceden o modifican el estado compartido utilizan `synchronized` para evitar conflictos durante el acceso concurrente.
+
+La clase simula el procesamiento de pagos mediante mensajes en consola. No se conecta con una plataforma bancaria ni realiza transacciones reales.
+
+## 7. Servicios que utilizan la pasarela
+
+Los servicios reciben una instancia de `PasarelaPago` mediante sus constructores.
+
+Esto permite compartir la misma pasarela entre diferentes partes del sistema.
+
+- **ServicioPedidos:** utiliza el método `realizarPedido()` para procesar el pago de un pedido. Si el pago es aprobado, confirma el pedido; de lo contrario, lo cancela.
+- **ServicioSuscripciones:** utiliza el método `renovar()` para procesar el pago de una suscripción. Si el pago es aprobado, confirma la renovación; de lo contrario, informa que no pudo realizarse.
+
+Ambos servicios utilizan la misma instancia de la pasarela principal, sin necesidad de crear una nueva.
+
+## 8. Pruebas realizadas
+
+El programa principal realiza las siguientes pruebas:
+
+1. Obtiene la instancia única de `PasarelaPagoReal`.
+2. Entrega esa misma instancia a `ServicioPedidos` y `ServicioSuscripciones` mediante sus constructores.
+3. Procesa dos pagos de pedidos y una renovación de suscripción.
+4. Obtiene dos referencias a la pasarela y las compara mediante `==` para comprobar que ambas corresponden al mismo objeto.
+5. Consulta la cantidad de pagos aprobados.
+6. Intenta realizar un pago con un monto negativo para comprobar que sea rechazado.
+7. Crea una instancia de `PasarelaFalsa` y la utiliza en un servicio de prueba.
+8. Verifica que la pasarela falsa haya recibido correctamente el monto enviado.
+9. Comprueba que los pagos procesados por la pasarela real no hayan cambiado después de utilizar la pasarela falsa.
+
+## 9. Ejecución del programa
+
+Para ejecutar el ejercicio desde IntelliJ IDEA:
+
+1. Abrir la carpeta del ejercicio como proyecto.
+2. Verificar que los archivos Java se encuentren dentro de la carpeta `src`.
+3. Abrir el archivo `Main.java`.
+4. Ejecutar el método `main` utilizando el botón verde de ejecución.
+
+El resultado de las pruebas se muestra en la consola de IntelliJ IDEA.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E1.08](Compilado.2.E1.08.png)

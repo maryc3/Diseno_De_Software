@@ -1,50 +1,112 @@
-# Ejercicio 11: Configuración General de una Biblioteca
+# Ejercicio 2.E2.01: Configuración centralizada de una biblioteca
 
-## Archivos del ejercicio
+## 1. Descripción del problema
 
-Los archivos Java están separados: cada clase de nivel superior se encuentra en su propio archivo dentro de `src/`. Se conservaron los nombres de las clases y el código del ejercicio original.
+Una biblioteca cuenta con diferentes módulos, como préstamos y consultas, que necesitan acceder a la misma configuración del sistema.
 
-- `Ejercicio_11.java` — clase principal con el método `main`.
-- `ConfiguracionBiblioteca.java`.
-- `ModuloPrestamos.java`.
-- `ModuloConsultas.java`.
+Entre los datos que deben compartir se encuentran el nombre de la biblioteca, la cantidad máxima de libros que puede retirar cada socio y el plazo de devolución.
 
-## Descripción y funcionamiento
+El problema consiste en evitar que cada módulo tenga una configuración diferente, ya que cualquier modificación debe reflejarse en todo el sistema.
 
-Problema:
+## 2. Objetivo
 
-Los módulos de préstamos y consultas de una biblioteca necesitan conocer el nombre de la institución, la cantidad máxima de libros por socio y el plazo de devolución. Si cada módulo crea su propia configuración, los valores pueden quedar desactualizados: uno se modifica y el otro sigue mostrando los datos viejos.
+Implementar el patrón de diseño **Singleton** para garantizar que exista una única instancia de configuración compartida por todos los módulos de la biblioteca.
 
-Solución:
+También se busca permitir la modificación de los valores de configuración, validar los datos ingresados y utilizar esa información para controlar los préstamos.
 
-Se usa el patrón Singleton en la clase ConfiguracionBiblioteca: existe un único objeto de configuración y los dos módulos lo comparten. Así, cuando se modifica un valor, los dos módulos ven el cambio al instante. Los atributos son privados y solo se pueden modificar con métodos que validan los datos.
+## 3. Patrón de diseño utilizado: Singleton
 
-Qué hace el programa:
+El patrón Singleton permite que una clase tenga una única instancia y proporciona un método para acceder a ella.
 
-- Muestra la configuración inicial vista desde los dos módulos (préstamos y consultas).
-- Modifica el nombre, el máximo de libros y el plazo, y comprueba que los dos módulos muestran los valores nuevos.
-- Intenta poner un nombre vacío, un máximo igual a cero y un plazo negativo, y comprueba que se rechazan y la configuración no cambia.
-- Usa la configuración en el módulo de préstamos: aprueba el préstamo de un socio que tiene 4 libros y rechaza el de un socio que ya llegó al máximo de 5.
-- Compara con == los objetos que usan los dos módulos para comprobar que son el mismo.
+En este ejercicio se aplica en la clase `ConfiguracionBiblioteca`, encargada de almacenar los parámetros generales de la biblioteca.
 
-Explicación de la clase:
+Para implementarlo se utiliza:
 
-+ instancia: atributo estático que guarda la única configuración. Empieza en null.
-+ nombreBiblioteca, maximoLibrosPorSocio y plazoDevolucionDias: atributos privados que guardan los datos. Solo se pueden consultar con los get y modificar con los set.
-+ Constructor privado: impide crear objetos con new desde otras clases. Deja los valores iniciales (Biblioteca Central, 3 libros y 15 días).
-+ obtenerInstancia(): crea la configuración la primera vez y después devuelve siempre el mismo objeto.
-+ setNombreBiblioteca(): rechaza los nombres vacíos o formados solo por espacios.
-+ setMaximoLibrosPorSocio() y setPlazoDevolucionDias(): rechazan los valores menores o iguales a cero. Cuando rechazan un valor, avisan y mantienen el anterior.
-+ ModuloPrestamos y ModuloConsultas: guardan la referencia que devuelve obtenerInstancia() y la usan para mostrar los datos. Tienen un método getConfiguracion() para poder comparar con == que los dos tienen el mismo objeto.
-+ registrarPrestamo(): usa el máximo de libros y el plazo de la configuración para aprobar o rechazar un préstamo.
+- Una variable estática llamada `instancia`, que almacena el único objeto.
+- Un constructor privado, que impide crear instancias desde otras clases.
+- El método `obtenerInstancia()`, que crea el objeto la primera vez que se solicita y luego devuelve siempre el mismo.
 
-Lo que muestra en consola:
+De esta manera, los módulos de préstamos y consultas comparten una única configuración.
 
-## Cómo ejecutarlo en IntelliJ IDEA
+## 4. Estructura del proyecto
 
-1. Abrí la carpeta de este ejercicio o creá/abrí un proyecto Java.
-2. Marcá la carpeta `src` como **Sources Root** si IntelliJ no la reconoce automáticamente.
-3. Abrí `Ejercicio_11.java`.
-4. Ejecutá el método `main` con el botón verde que aparece junto a la declaración de `main`.
+Los archivos del ejercicio se encuentran dentro de la carpeta `src`:
 
-> Cada ejercicio es independiente. No mezcles los archivos `src` de ejercicios distintos en un mismo paquete, porque varios utilizan nombres de clases iguales (por ejemplo, `Terminal`).
+- **Ejercicio_11.java:** contiene el método principal y realiza las pruebas del funcionamiento.
+- **ConfiguracionBiblioteca.java:** almacena la configuración general e implementa el patrón Singleton.
+- **ModuloPrestamos.java:** utiliza la configuración para mostrar sus valores y controlar los préstamos.
+- **ModuloConsultas.java:** permite consultar y mostrar la configuración de la biblioteca.
+
+## 5. Datos de configuración
+
+La clase `ConfiguracionBiblioteca` almacena tres atributos privados:
+
+- `nombreBiblioteca`: nombre de la biblioteca. Inicialmente es "Biblioteca San Martin".
+- `maximoLibrosPorSocio`: cantidad máxima de libros que puede tener un socio. Su valor inicial es 3.
+- `plazoDevolucionDias`: cantidad de días disponibles para devolver los libros. Su valor inicial es 15.
+
+Para acceder a estos datos se utilizan métodos getters y setters.
+
+Los getters permiten consultar los valores, mientras que los setters permiten modificarlos aplicando las validaciones correspondientes.
+
+## 6. Validación de los datos
+
+La clase `ConfiguracionBiblioteca` controla que los valores ingresados sean válidos:
+
+- El nombre de la biblioteca no puede ser nulo ni estar vacío.
+- El máximo de libros por socio debe ser mayor que cero.
+- El plazo de devolución debe ser mayor que cero.
+
+Cuando se intenta ingresar un valor inválido, el sistema rechaza la modificación, muestra un mensaje en consola y conserva el valor anterior.
+
+Esto evita que la configuración almacene datos incorrectos.
+
+## 7. Funcionamiento de los módulos
+
+Los módulos de préstamos y consultas obtienen la configuración mediante el método `obtenerInstancia()` en sus constructores.
+
+**ModuloPrestamos**
+
+Permite mostrar la configuración y registrar préstamos.
+
+El método `registrarPrestamo()` verifica si el socio tiene menos libros que el máximo permitido.
+
+- Si cumple la condición, el préstamo es aprobado y se informa el plazo de devolución.
+- Si alcanzó el máximo permitido, el préstamo es rechazado.
+
+**ModuloConsultas**
+
+Permite consultar y mostrar los valores actuales de la configuración de la biblioteca.
+
+Ambos módulos utilizan el mismo objeto, por lo que cualquier modificación realizada se refleja automáticamente en los dos.
+
+## 8. Pruebas realizadas
+
+El programa principal realiza las siguientes pruebas:
+
+1. Crea los módulos de préstamos y consultas y muestra la configuración inicial desde ambos.
+2. Modifica el nombre de la biblioteca, el máximo de libros por socio y el plazo de devolución.
+3. Comprueba que los dos módulos muestran los nuevos valores.
+4. Intenta ingresar valores inválidos para verificar que las modificaciones sean rechazadas.
+5. Consulta nuevamente la configuración para comprobar que se conservaron los valores anteriores.
+6. Registra un préstamo para Maribel y otro para Guadalupe, verificando la aplicación del límite de libros.
+7. Obtiene las referencias de configuración de ambos módulos y las compara mediante `==`.
+8. Comprueba que las referencias coincidan con el objeto devuelto por `obtenerInstancia()`.
+9. Muestra los identificadores de las referencias mediante `System.identityHashCode()` para observar que corresponden al mismo objeto.
+
+## 9. Ejecución del programa
+
+Para ejecutar el ejercicio desde IntelliJ IDEA:
+
+1. Abrir la carpeta del ejercicio como proyecto.
+2. Verificar que los archivos Java se encuentren dentro de la carpeta `src`.
+3. Abrir el archivo `Ejercicio_11.java`.
+4. Ejecutar el método `main` utilizando el botón verde de ejecución.
+
+El resultado de las pruebas se muestra en la consola de IntelliJ IDEA.
+
+## 10. Captura de ejecución
+
+A continuación, se muestra la captura del resultado del ejercicio ejecutado en consola.
+
+![Captura de ejecución del Ejercicio 2.E2.01](Compilado.2.E2.01.png)
